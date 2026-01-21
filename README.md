@@ -1,5 +1,8 @@
 # Bambu-Connect - Python Library for Bambu Lab Printers
 
+## Seedship Fork
+This fork builds on [mattcar15's library](https://github.com/mattcar15/bambu-connect) by updating camera_stream to save a video, and adds reconnect functionality if the printer stops responding.
+
 ## Overview
 Bambu-Connect is a Python library designed to provide an easy and intuitive way to interact with Bambu Lab Printers. The goal of this project is to simplify the process of monitoring printers, sending print jobs, watching camera feeds, and performing other operations for users of Bambu Lab Printers. This library encapsulates the complexity of direct device communication, offering a user-friendly interface for various printer-related tasks.
 
