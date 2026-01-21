@@ -36,6 +36,14 @@ class CameraClient:
         if start != -1 and end != -1:
             return buf[start : end + len(end_marker)], buf[end + len(end_marker) :]
         return None, buf
+    
+    def is_alive(self):
+        if self.stream_thread is None:
+            return False
+        return self.stream_thread.is_alive()
+
+    def is_streaming(self):
+        return self.streaming
 
     def capture_frame(self):
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -60,6 +68,7 @@ class CameraClient:
                         return bytes(img)
 
     def capture_stream(self, img_callback):
+        print('Starting capture session with remote')
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
@@ -68,28 +77,42 @@ class CameraClient:
         jpeg_end = bytearray([0xff, 0xd9])
         read_chunk_size = 4096
 
-        with socket.create_connection((self.hostname, self.port)) as sock:
-            with ctx.wrap_socket(sock, server_hostname=self.hostname) as ssock:
-                ssock.write(self.auth_packet)
-                buf = bytearray()
-                while self.streaming:
-                    dr = ssock.recv(read_chunk_size)
-                    if not dr:
-                        break
-                    buf += dr
-                    img, buf = self.__find_jpeg__(buf, jpeg_start, jpeg_end)
-                    if img:
-                        img_callback(bytes(img))
+        try:
+            with socket.create_connection((self.hostname, self.port)) as sock:
+                with ctx.wrap_socket(sock, server_hostname=self.hostname) as ssock:
+                    ssock.settimeout(2)
+                    ssock.write(self.auth_packet)
+                    buf = bytearray()
+                    while self.is_streaming():
+                        dr = ssock.recv(read_chunk_size)
+                        if not dr:
+                            print('Remote closed the connection')
+                            self.streaming = False
+                            return
+                        
+                        buf += dr
+                        img, buf = self.__find_jpeg__(buf, jpeg_start, jpeg_end)
+                        if img:
+                            img_callback(bytes(img))
+        except socket.timeout:
+            print('Remote timed out, closing connection')
+        except OSError:
+            print('OS error, quitting')
+        except:
+            print('Other exception encountered, quitting')
+        finally:
+            self.streaming = False
 
     def start_stream(self, img_callback):
         if self.streaming:
             print("Stream already running.")
             return
 
-        self.streaming = True
         self.stream_thread = threading.Thread(
             target=self.capture_stream, args=(img_callback,)
         )
+
+        self.streaming = True
         self.stream_thread.start()
 
     def stop_stream(self):
