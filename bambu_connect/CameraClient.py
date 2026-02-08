@@ -94,11 +94,14 @@ class CameraClient:
                         img, buf = self.__find_jpeg__(buf, jpeg_start, jpeg_end)
                         if img:
                             img_callback(bytes(img))
-        except socket.timeout:
+        except socket.timeout as ex:
+            print(ex)
             print('Remote timed out, closing connection')
-        except OSError:
+        except OSError as ex:
+            print(ex)
             print('OS error, quitting')
-        except:
+        except ex:
+            print(ex)
             print('Other exception encountered, quitting')
         finally:
             self.streaming = False

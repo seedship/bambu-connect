@@ -15,8 +15,9 @@ import signal
 
 load_dotenv()
 
+import datetime
+
 # Printer parameters. Update these to match your printer!
-hostname = '192.168.0.128'
 access_code = '95829973'
 serial = '01P09A3A1100211'
 
@@ -53,7 +54,14 @@ def save_latest_frame(img_bytes):
     # Write frame to video
     video_writer.write(frame)
     num_frames += 1
-    print('Wrote Frame')
+
+    # Get the current date and time as a datetime object
+    now = datetime.datetime.now()
+
+    # Format the datetime object into a readable string
+    # Example format: 'Monday, February 08, 2026, 02:31:00 AM'
+    human_readable_time = now.strftime('%A, %B %d, %Y, %I:%M:%S %p')
+    print(f'\rLast Frame: {num_frames} received at {human_readable_time}', end='', flush=True)
 
 
 def handle_exit(signum, frame):
@@ -65,19 +73,21 @@ def handle_exit(signum, frame):
 
 def main():
     global video_writer, args, num_frames, stop_flag
-    bambu_client = BambuClient(hostname, access_code, serial)
 
     parser = argparse.ArgumentParser(description="Capture Bambu P1S camera stream to video.")
     parser.add_argument("--duration", type=int, required=True,
                         help="Duration in seconds to record before stopping.")
     parser.add_argument("--output", type=str, required=True,
                         help="Output video file path (e.g., timelapse.mp4).")
+    parser.add_argument("--ip", type=str, required=True,
+                        help="IP of the printer.")
     args = parser.parse_args()
+
+    bambu_client = BambuClient(args.ip, access_code, serial)
 
     # Set up signal handlers
     signal.signal(signal.SIGINT, handle_exit)   # Ctrl+C
     signal.signal(signal.SIGTERM, handle_exit)  # Termination
-    
 
     try:
         print("Starting camera stream...")
