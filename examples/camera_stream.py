@@ -18,7 +18,7 @@ load_dotenv()
 import datetime
 
 # Printer parameters. Update these to match your printer!
-access_code = '95829973'
+access_code = '886261d8'
 serial = '01P09A3A1100211'
 
 fps = 120  # frames per second for the output video
